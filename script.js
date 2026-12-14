@@ -1,88 +1,270 @@
 
-const STORAGE_KEY = "lexilearn_words";
-let words = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// 1. THAY BẰNG FIREBASE CONFIG CỦA BẠN
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const provider = new GoogleAuthProvider();
+
+let currentUser = null;
+let words = [];
 let cardIndex = 0;
 let quizLevel = "easy";
-let currentQuestion = null;
 let answered = false;
 let practiceTotal = 0;
 let practiceCorrect = 0;
+let currentQuestion = null;
 
 const $ = id => document.getElementById(id);
 
-function saveWords() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+// 2. BỘ TỪ VỰNG ANH - VIỆT CÓ SẴN
+const starterWords = [
+  {
+    word: "Achieve",
+    meaning: "Đạt được, hoàn thành một mục tiêu.",
+    example: "She worked hard to achieve her dream. — Cô ấy đã nỗ lực để đạt được ước mơ.",
+    level: "easy"
+  },
+  {
+    word: "Environment",
+    meaning: "Môi trường; những điều kiện và không gian xung quanh con người.",
+    example: "We should protect the environment. — Chúng ta nên bảo vệ môi trường.",
+    level: "easy"
+  },
+  {
+    word: "Confident",
+    meaning: "Tự tin, tin tưởng vào khả năng của bản thân.",
+    example: "She feels confident about the exam. — Cô ấy cảm thấy tự tin về kỳ thi.",
+    level: "easy"
+  },
+  {
+    word: "Improve",
+    meaning: "Cải thiện, làm cho điều gì đó trở nên tốt hơn.",
+    example: "Reading can improve your vocabulary. — Đọc sách có thể cải thiện vốn từ vựng.",
+    level: "easy"
+  },
+  {
+    word: "Opportunity",
+    meaning: "Cơ hội, dịp thuận lợi để làm điều gì đó.",
+    example: "This is a great opportunity to learn. — Đây là một cơ hội tuyệt vời để học hỏi.",
+    level: "easy"
+  },
+  {
+    word: "Resilient",
+    meaning: "Kiên cường, có khả năng phục hồi sau khó khăn.",
+    example: "Children can be very resilient. — Trẻ em có thể rất kiên cường.",
+    level: "hard"
+  },
+  {
+    word: "Significant",
+    meaning: "Quan trọng, đáng kể hoặc có ý nghĩa lớn.",
+    example: "There has been a significant change. — Đã có một sự thay đổi đáng kể.",
+    level: "hard"
+  },
+  {
+    word: "Contribute",
+    meaning: "Đóng góp, góp phần tạo nên một kết quả.",
+    example: "Everyone can contribute to the project. — Mọi người đều có thể đóng góp cho dự án.",
+    level: "hard"
+  },
+  {
+    word: "Sustainable",
+    meaning: "Bền vững; có thể duy trì lâu dài mà không gây cạn kiệt tài nguyên.",
+    example: "We need sustainable solutions. — Chúng ta cần những giải pháp bền vững.",
+    level: "hard"
+  },
+  {
+    word: "Compelling",
+    meaning: "Thuyết phục, hấp dẫn đến mức khiến người khác chú ý hoặc tin tưởng.",
+    example: "She gave a compelling argument. — Cô ấy đưa ra một lập luận đầy sức thuyết phục.",
+    level: "hard"
+  },
+  {
+    word: "Inevitable",
+    meaning: "Không thể tránh khỏi, chắc chắn sẽ xảy ra.",
+    example: "Change is inevitable. — Sự thay đổi là điều không thể tránh khỏi.",
+    level: "hard"
+  },
+  {
+    word: "Perseverance",
+    meaning: "Sự kiên trì, bền bỉ theo đuổi mục tiêu dù gặp khó khăn.",
+    example: "Success requires perseverance. — Thành công đòi hỏi sự kiên trì.",
+    level: "hard"
+  }
+];
+
+// 3. ĐĂNG NHẬP GOOGLE
+$("googleLogin").addEventListener("click", async () => {
+  $("loginError").textContent = "";
+
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    $("loginError").textContent =
+      "Không thể đăng nhập. Hãy kiểm tra cấu hình Firebase và thử lại.";
+    console.error(error);
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    currentUser = user;
+    loadUserData();
+    showApp();
+  } else {
+    currentUser = null;
+    words = [];
+    $("app").classList.add("hidden");
+    $("loginScreen").classList.remove("hidden");
+  }
+});
+
+// 4. DỮ LIỆU RIÊNG CHO TỪNG TÀI KHOẢN
+// Dữ liệu chỉ nằm trên trình duyệt hiện tại.
+// Không dùng Firestore nên không tự đồng bộ qua thiết bị khác.
+
+function storageKey() {
+  return "lexilearn_user_" + currentUser.uid;
+}
+
+function loadUserData() {
+  const saved = localStorage.getItem(storageKey());
+
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      words = data.words || [];
+      practiceTotal = data.practiceTotal || 0;
+      practiceCorrect = data.practiceCorrect || 0;
+    } catch {
+      words = [];
+    }
+  } else {
+    words = starterWords.map((item, index) => ({
+      ...item,
+      id: Date.now() + index
+    }));
+    practiceTotal = 0;
+    practiceCorrect = 0;
+    saveData();
+  }
+
+  cardIndex = 0;
+}
+
+function saveData() {
+  if (!currentUser) return;
+
+  localStorage.setItem(storageKey(), JSON.stringify({
+    words,
+    practiceTotal,
+    practiceCorrect
+  }));
+}
+
+function showApp() {
+  $("loginScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+
+  const name = currentUser.displayName || "Người học";
+  const email = currentUser.email || "";
+  const initial = name.charAt(0).toUpperCase();
+
+  $("userName").textContent = name;
+  $("userEmail").textContent = email;
+  $("userAvatar").textContent = initial;
+  $("topAvatar").textContent = initial;
+
+  $("todayDate").textContent = new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  }).format(new Date());
+
   updateStats();
   renderWords();
   renderCard();
+  startQuiz();
+  showDailyWord();
 }
 
-function updateStats() {
-  $("wordCount").textContent = words.length;
-  $("practiceCount").textContent = practiceTotal;
-  $("accuracy").textContent = practiceTotal
-    ? Math.round(practiceCorrect / practiceTotal * 100) + "%"
-    : "0%";
-}
+$("logoutButton").addEventListener("click", async () => {
+  saveData();
+  await signOut(auth);
+});
 
-function renderWords() {
-  const query = $("filterInput").value.trim().toLowerCase();
-  const filtered = words.filter(item =>
-    item.word.toLowerCase().includes(query) ||
-    item.meaning.toLowerCase().includes(query)
-  );
+// 5. CHUYỂN GIỮA CÁC TRANG RIÊNG BIỆT
+const pageNames = {
+  home: "Trang chủ",
+  notebook: "Sổ từ vựng",
+  dictionary: "Tra từ điển",
+  flashcards: "Flashcards",
+  practice: "Luyện tập",
+  music: "Góc âm nhạc"
+};
 
-  $("wordList").innerHTML = "";
-
-  if (!filtered.length) {
-    $("wordList").innerHTML =
-      `<div class="panel">Chưa có từ nào. Hãy thêm từ mới vào sổ nhé!</div>`;
-    return;
-  }
-
-  filtered.forEach(item => {
-    const index = words.findIndex(w => w.id === item.id);
-    const div = document.createElement("div");
-    div.className = "word-item";
-
-    const info = document.createElement("div");
-    const title = document.createElement("h4");
-    const meaning = document.createElement("p");
-    const level = document.createElement("span");
-
-    title.textContent = item.word;
-    meaning.textContent = item.meaning +
-      (item.example ? " · " + item.example : "");
-    level.className = "level-label";
-    level.textContent = item.level === "easy" ? "B1−" : "B1+";
-
-    info.append(title, meaning, level);
-
-    const actions = document.createElement("div");
-    actions.className = "word-actions";
-
-    const speak = document.createElement("button");
-    speak.textContent = "🔊";
-    speak.title = "Nghe phát âm";
-    speak.addEventListener("click", () => pronounce(item.word));
-
-    const remove = document.createElement("button");
-    remove.textContent = "Xóa";
-    remove.addEventListener("click", () => {
-      if (confirm(`Bạn muốn xóa từ "${item.word}"?`)) {
-        words.splice(index, 1);
-        if (cardIndex >= words.length) cardIndex = 0;
-        saveWords();
-      }
-    });
-
-    actions.append(speak, remove);
-    div.append(info, actions);
-    $("wordList").append(div);
+function openPage(page) {
+  document.querySelectorAll(".page").forEach(section => {
+    section.classList.toggle("active", section.id === "page-" + page);
   });
+
+  document.querySelectorAll(".nav-button").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === page);
+  });
+
+  $("pageTitle").textContent = pageNames[page] || "LexiLearn";
 }
 
+document.querySelectorAll(".nav-button").forEach(button => {
+  button.addEventListener("click", () => openPage(button.dataset.page));
+});
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => openPage(button.dataset.go));
+});
+
+// 6. CỠ CHỮ
+let fontScale = 1;
+
+$("fontIncrease").addEventListener("click", () => {
+  fontScale = Math.min(1.35, fontScale + 0.05);
+  document.documentElement.style.setProperty("--font-scale", fontScale);
+});
+
+$("fontDecrease").addEventListener("click", () => {
+  fontScale = Math.max(0.85, fontScale - 0.05);
+  document.documentElement.style.setProperty("--font-scale", fontScale);
+});
+
+// 7. THỐNG KÊ
+function updateStats() {
+  $("homeWordCount").textContent = words.length;
+  $("homePracticeCount").textContent = practiceTotal;
+
+  const accuracy = practiceTotal
+    ? Math.round(practiceCorrect / practiceTotal * 100)
+    : 0;
+
+  $("homeAccuracy").textContent = accuracy + "%";
+}
+
+// 8. SỔ TỪ VỰNG
 $("wordForm").addEventListener("submit", event => {
   event.preventDefault();
 
@@ -92,12 +274,8 @@ $("wordForm").addEventListener("submit", event => {
 
   if (!word || !meaning) return;
 
-  const duplicate = words.some(
-    item => item.word.toLowerCase() === word.toLowerCase()
-  );
-
-  if (duplicate) {
-    alert("Từ này đã có trong sổ từ vựng rồi!");
+  if (words.some(w => w.word.toLowerCase() === word.toLowerCase())) {
+    alert("Từ này đã có trong sổ của bạn!");
     return;
   }
 
@@ -110,52 +288,105 @@ $("wordForm").addEventListener("submit", event => {
   });
 
   $("wordForm").reset();
-  saveWords();
+  saveData();
+  updateStats();
+  renderWords();
+  renderCard();
+
   alert("Đã lưu từ vựng thành công!");
 });
 
+function renderWords() {
+  const query = $("filterInput").value.trim().toLowerCase();
+  const filtered = words.filter(item =>
+    item.word.toLowerCase().includes(query) ||
+    item.meaning.toLowerCase().includes(query)
+  );
+
+  $("wordList").innerHTML = "";
+
+  if (!filtered.length) {
+    $("wordList").textContent = "Chưa có từ nào phù hợp.";
+    return;
+  }
+
+  filtered.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "word-item";
+
+    const info = document.createElement("div");
+    const title = document.createElement("h4");
+    const meaning = document.createElement("p");
+    const example = document.createElement("p");
+    const level = document.createElement("small");
+
+    title.textContent = item.word;
+    meaning.textContent = item.meaning;
+    example.textContent = item.example || "Chưa có ví dụ.";
+    level.textContent = item.level === "easy" ? "B1− · Dễ" : "B1+ · Khó";
+
+    info.append(title, meaning, example, level);
+
+    const actions = document.createElement("div");
+    actions.className = "word-actions";
+
+    const sound = document.createElement("button");
+    sound.textContent = "🔊 Phát âm";
+    sound.addEventListener("click", () => pronounce(item.word));
+
+    const remove = document.createElement("button");
+    remove.textContent = "Xóa";
+    remove.addEventListener("click", () => {
+      if (confirm("Bạn có chắc muốn xóa từ này?")) {
+        words = words.filter(w => w.id !== item.id);
+        cardIndex = 0;
+        saveData();
+        updateStats();
+        renderWords();
+        renderCard();
+      }
+    });
+
+    actions.append(sound, remove);
+    card.append(info, actions);
+    $("wordList").append(card);
+  });
+}
+
 $("filterInput").addEventListener("input", renderWords);
 
+// 9. PHÁT ÂM
 function pronounce(word) {
   if (!("speechSynthesis" in window)) {
-    alert("Trình duyệt chưa hỗ trợ chức năng phát âm.");
+    alert("Trình duyệt không hỗ trợ phát âm.");
     return;
   }
 
   speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(word);
-  utterance.lang = "en-US";
-  utterance.rate = 0.85;
-  speechSynthesis.speak(utterance);
+
+  const speech = new SpeechSynthesisUtterance(word);
+  speech.lang = "en-US";
+  speech.rate = 0.85;
+
+  speechSynthesis.speak(speech);
 }
 
-// DICTIONARY LOOKUP
+// 10. TỪ ĐIỂN VÀ DỊCH TIẾNG VIỆT
 $("lookupButton").addEventListener("click", lookupWord);
+
 $("lookupInput").addEventListener("keydown", event => {
   if (event.key === "Enter") lookupWord();
 });
 
-function alternativeSuggestions(word) {
-  const suggestions = {
-    good: ["excellent", "beneficial", "remarkable"],
-    bad: ["harmful", "negative", "unfavorable"],
-    important: ["essential", "significant", "crucial"],
-    beautiful: ["attractive", "gorgeous", "elegant"],
-    happy: ["delighted", "cheerful", "content"],
-    big: ["enormous", "substantial", "considerable"],
-    small: ["tiny", "minor", "compact"],
-    difficult: ["challenging", "demanding", "complicated"],
-    easy: ["simple", "effortless", "straightforward"],
-    smart: ["intelligent", "clever", "brilliant"],
-    help: ["assist", "support", "aid"],
-    show: ["demonstrate", "illustrate", "reveal"],
-    get: ["obtain", "acquire", "receive"],
-    make: ["create", "produce", "generate"],
-    use: ["utilize", "employ", "apply"]
-  };
+async function translateToVietnamese(text) {
+  const url = "https://api.mymemory.translated.net/get?q=" +
+    encodeURIComponent(text) + "&langpair=en|vi";
 
-  return suggestions[word.toLowerCase()] ||
-    ["significant", "valuable", "meaningful"];
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Translation unavailable");
+
+  const data = await response.json();
+  return data.responseData?.translatedText || "";
 }
 
 async function lookupWord() {
@@ -163,11 +394,11 @@ async function lookupWord() {
   const result = $("dictionaryResult");
 
   if (!word) {
-    result.textContent = "Vui lòng nhập một từ để tra cứu.";
+    result.textContent = "Bạn hãy nhập một từ tiếng Anh nhé.";
     return;
   }
 
-  result.textContent = "Đang tra cứu...";
+  result.textContent = "Đang tra cứu và dịch nghĩa...";
 
   $("cambridgeLink").href =
     "https://dictionary.cambridge.org/dictionary/english/" +
@@ -179,100 +410,126 @@ async function lookupWord() {
       encodeURIComponent(word)
     );
 
-    if (!response.ok) throw new Error("Word not found");
+    if (!response.ok) throw new Error("Not found");
 
     const data = await response.json();
     const entry = data[0];
-    const meanings = entry.meanings || [];
+    const meaningEnglish =
+      entry.meanings?.[0]?.definitions?.[0]?.definition ||
+      "Chưa có giải thích.";
 
     const phonetic = entry.phonetic ||
-      entry.phonetics?.find(p => p.text)?.text || "Chưa có";
+      entry.phonetics?.find(p => p.text)?.text ||
+      "Chưa có phiên âm";
 
-    const definitions = meanings.slice(0, 3).map(m => {
-      const definition = m.definitions?.[0]?.definition || "";
-      return `${m.partOfSpeech}: ${definition}`;
-    });
+    let meaningVietnamese;
 
-    result.textContent =
-      `${entry.word}\n` +
-      `Phiên âm: ${phonetic}\n\n` +
-      definitions.join("\n\n");
-
-    const audio = entry.phonetics?.find(p => p.audio)?.audio;
-    if (audio) {
-      const audioButton = document.createElement("button");
-      audioButton.className = "sound-button";
-      audioButton.textContent = "🔊 Nghe phát âm";
-      audioButton.addEventListener("click", () => {
-        new Audio(audio).play().catch(() => {
-          pronounce(entry.word);
-        });
-      });
-      result.appendChild(document.createElement("br"));
-      result.appendChild(audioButton);
+    try {
+      meaningVietnamese = await translateToVietnamese(meaningEnglish);
+    } catch {
+      meaningVietnamese = "Chưa lấy được bản dịch tự động. Bạn có thể xem Cambridge Dictionary.";
     }
 
-    const saveButton = document.createElement("button");
-    saveButton.className = "sound-button";
-    saveButton.textContent = "+ Lưu từ này";
-    saveButton.addEventListener("click", () => {
-      const existing = words.some(
-        w => w.word.toLowerCase() === entry.word.toLowerCase()
-      );
+    const examples = entry.meanings
+      ?.flatMap(m => m.definitions || [])
+      .find(d => d.example)?.example || "";
 
-      if (existing) {
-        alert("Từ đã có trong sổ.");
+    const audio = entry.phonetics?.find(p => p.audio)?.audio;
+
+    result.innerHTML = "";
+
+    const heading = document.createElement("h2");
+    heading.textContent = entry.word;
+
+    const phoneticLine = document.createElement("p");
+    phoneticLine.textContent = "Phiên âm: " + phonetic;
+
+    const vietnamese = document.createElement("p");
+    vietnamese.className = "meaning-vn";
+    vietnamese.textContent = "Nghĩa tiếng Việt: " + meaningVietnamese;
+
+    const english = document.createElement("p");
+    english.className = "definition";
+    english.textContent = "Giải thích tiếng Anh: " + meaningEnglish;
+
+    const exampleLine = document.createElement("p");
+    exampleLine.textContent = examples
+      ? "Ví dụ: " + examples
+      : "Từ điển chưa cung cấp ví dụ.";
+
+    result.append(heading, phoneticLine, vietnamese, english, exampleLine);
+
+    if (audio) {
+      const sound = document.createElement("button");
+      sound.className = "soft-button";
+      sound.textContent = "🔊 Nghe phát âm";
+      sound.addEventListener("click", () => new Audio(audio).play());
+      result.append(sound);
+    } else {
+      const sound = document.createElement("button");
+      sound.className = "soft-button";
+      sound.textContent = "🔊 Nghe phát âm";
+      sound.addEventListener("click", () => pronounce(entry.word));
+      result.append(sound);
+    }
+
+    const save = document.createElement("button");
+    save.className = "soft-button";
+    save.textContent = "＋ Lưu vào sổ";
+    save.addEventListener("click", () => {
+      if (words.some(w => w.word.toLowerCase() === entry.word.toLowerCase())) {
+        alert("Từ này đã có trong sổ.");
         return;
       }
-
-      const firstDefinition =
-        meanings[0]?.definitions?.[0]?.definition || "";
 
       words.push({
         id: Date.now(),
         word: entry.word,
-        meaning: firstDefinition,
-        example: "",
+        meaning: meaningVietnamese,
+        example: examples,
         level: "easy"
       });
 
-      saveWords();
+      saveData();
+      updateStats();
+      renderWords();
+      renderCard();
       alert("Đã lưu từ!");
     });
 
-    result.appendChild(document.createElement("br"));
-    result.appendChild(saveButton);
+    result.append(save);
 
   } catch (error) {
-    const suggestions = alternativeSuggestions(word);
+    result.innerHTML = "";
 
-    result.textContent =
-      `Không tìm thấy "${word}" trong từ điển.\n\n` +
-      `Bạn có thể tham khảo các từ gần nghĩa:\n` +
-      suggestions.map((w, i) => `${i + 1}. ${w}`).join("\n") +
-      `\n\nGợi ý được tạo từ danh sách từ liên quan có sẵn. ` +
-      `Hãy kiểm tra nghĩa và ngữ cảnh trước khi sử dụng.`;
+    const heading = document.createElement("h2");
+    heading.textContent = word;
+
+    const message = document.createElement("p");
+    message.textContent =
+      "Chưa tìm thấy từ này trong từ điển tự động. Bạn có thể kiểm tra trên Cambridge Dictionary.";
+
+    result.append(heading, message);
   }
 }
 
-// FLASHCARDS
+// 11. FLASHCARDS
 function renderCard() {
   if (!words.length) {
-    $("cardWord").textContent = "Add a word";
-    $("cardMeaning").textContent = "Chưa có từ vựng";
-    $("cardExample").textContent = "Hãy thêm từ vào sổ trước nhé!";
+    $("cardWord").textContent = "Chưa có từ";
+    $("cardMeaning").textContent = "Hãy thêm từ vào sổ";
+    $("cardExample").textContent = "";
     $("cardCounter").textContent = "0 / 0";
-    $("cardInner").classList.remove("flipped");
     return;
   }
 
-  const item = words[cardIndex % words.length];
+  cardIndex = cardIndex % words.length;
+  const item = words[cardIndex];
 
   $("cardWord").textContent = item.word;
   $("cardMeaning").textContent = item.meaning;
   $("cardExample").textContent = item.example || "Chưa có ví dụ.";
-  $("cardCounter").textContent =
-    `${cardIndex + 1} / ${words.length}`;
+  $("cardCounter").textContent = `${cardIndex + 1} / ${words.length}`;
 
   $("cardInner").classList.remove("flipped");
 }
@@ -298,43 +555,39 @@ $("speakCard").addEventListener("click", event => {
   if (words.length) pronounce(words[cardIndex].word);
 });
 
-// QUIZ
+// 12. LUYỆN TẬP
 function startQuiz() {
   answered = false;
   $("quizFeedback").textContent = "";
   $("nextQuestion").disabled = true;
-  $("quizLevel").textContent =
-    quizLevel === "easy" ? "EASY PRACTICE · B1−" : "HARD PRACTICE · B1+";
 
   const pool = words.filter(w => w.level === quizLevel);
 
-  $("quizProgress").textContent = `${pool.length} từ có sẵn`;
+  $("quizLevel").textContent =
+    quizLevel === "easy" ? "EASY · B1−" : "CHALLENGE · B1+";
+
+  $("quizProgress").textContent = pool.length + " từ";
+
   $("quizOptions").innerHTML = "";
 
-  if (!pool.length) {
+  if (pool.length < 4) {
     $("quizQuestion").textContent =
-      "Chưa có từ ở cấp độ này. Hãy thêm từ vào sổ từ vựng nhé!";
+      "Cần ít nhất 4 từ ở cấp độ này để tạo câu hỏi trắc nghiệm. Hãy thêm từ nhé!";
     return;
   }
 
-  const correct = pool[Math.floor(Math.random() * pool.length)];
-  currentQuestion = correct;
+  currentQuestion = pool[Math.floor(Math.random() * pool.length)];
 
   $("quizQuestion").textContent =
-    `Từ "${correct.word}" có nghĩa là gì?`;
+    `Từ "${currentQuestion.word}" có nghĩa là gì?`;
 
-  const distractors = words
-    .filter(w => w.id !== correct.id && w.meaning !== correct.meaning)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 3);
-
-  const options = [correct, ...distractors]
-    .sort(() => Math.random() - 0.5);
-
-  if (options.length === 1) {
-    $("quizFeedback").textContent =
-      "Bạn cần thêm ít nhất 4 từ ở cấp độ này để có bài trắc nghiệm đầy đủ.";
-  }
+  const options = [
+    currentQuestion,
+    ...words
+      .filter(w => w.id !== currentQuestion.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+  ].sort(() => Math.random() - 0.5);
 
   options.forEach(item => {
     const button = document.createElement("button");
@@ -344,32 +597,32 @@ function startQuiz() {
     button.addEventListener("click", () => {
       if (answered) return;
       answered = true;
+
       practiceTotal++;
 
-      const isCorrect = item.id === correct.id;
-
-      if (isCorrect) {
+      if (item.id === currentQuestion.id) {
         practiceCorrect++;
         button.classList.add("correct");
-        $("quizFeedback").textContent = "Chính xác! Bạn làm tốt lắm.";
+        $("quizFeedback").textContent = "🎉 Chính xác! Tuyệt vời!";
       } else {
-        button.classList.add("wrong");
         $("quizFeedback").textContent =
-          `Đáp án đúng: ${correct.meaning}`;
+          "Đáp án đúng là: " + currentQuestion.meaning;
       }
 
       [...$("quizOptions").children].forEach(option => {
-        if (option.textContent === correct.meaning) {
+        option.disabled = true;
+
+        if (option.textContent === currentQuestion.meaning) {
           option.classList.add("correct");
         }
-        option.disabled = true;
       });
 
       updateStats();
+      saveData();
       $("nextQuestion").disabled = false;
     });
 
-    $("quizOptions").appendChild(button);
+    $("quizOptions").append(button);
   });
 }
 
@@ -379,82 +632,75 @@ document.querySelectorAll(".level-button").forEach(button => {
   button.addEventListener("click", () => {
     quizLevel = button.dataset.level;
 
-    document.querySelectorAll(".level-button").forEach(btn => {
-      btn.classList.toggle("active", btn === button);
+    document.querySelectorAll(".level-button").forEach(b => {
+      b.classList.toggle("active", b === button);
     });
 
     startQuiz();
   });
 });
 
-// SPOTIFY PLAYLIST
-$("spotifyButton").addEventListener("click", () => {
-  let url = $("spotifyInput").value.trim();
+// 13. TỪ VỰNG MỖI NGÀY
+function showDailyWord() {
+  const daily = [
+    ["Resilient", "Kiên cường, có khả năng phục hồi.", "She is resilient in difficult situations."],
+    ["Curiosity", "Sự tò mò, ham muốn tìm hiểu và khám phá.", "Curiosity helps us learn new things."],
+    ["Gratitude", "Lòng biết ơn, sự trân trọng.", "Gratitude can make us happier."],
+    ["Ambitious", "Có hoài bão, quyết tâm đạt mục tiêu lớn.", "He is ambitious about his future."],
+    ["Consistent", "Kiên định, đều đặn, nhất quán.", "Consistent practice leads to progress."]
+  ];
 
-  if (!url) {
-    alert("Hãy dán link Spotify playlist.");
-    return;
-  }
+  const index = Math.floor(Date.now() / 86400000) % daily.length;
+
+  $("dailyWord").textContent = daily[index][0];
+  $("dailyMeaning").textContent = daily[index][1];
+  $("dailyExample").textContent = daily[index][2];
+
+  $("dailySpeak").onclick = () => pronounce(daily[index][0]);
+}
+
+// 14. SPOTIFY
+$("spotifyButton").addEventListener("click", () => {
+  const value = $("spotifyInput").value.trim();
 
   try {
-    const parsed = new URL(url);
+    const url = new URL(value);
 
-    if (!["open.spotify.com", "spotify.link"].includes(parsed.hostname)) {
-      throw new Error("Invalid Spotify URL");
+    if (!["open.spotify.com", "spotify.link"].includes(url.hostname)) {
+      throw new Error("Invalid URL");
     }
 
-    if (parsed.hostname === "spotify.link") {
-      window.open(parsed.href, "_blank", "noopener");
+    if (url.hostname === "spotify.link") {
+      window.open(url.href, "_blank", "noopener");
       return;
     }
 
-    const embedUrl = parsed.origin + "/embed" + parsed.pathname;
-
-    $("spotifyPlayer").innerHTML = "";
     const iframe = document.createElement("iframe");
-    iframe.src = embedUrl;
+    iframe.src = url.origin + "/embed" + url.pathname;
+    iframe.width = "100%";
     iframe.height = "152";
     iframe.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
     iframe.loading = "lazy";
-    iframe.title = "Spotify study playlist";
-    $("spotifyPlayer").appendChild(iframe);
+    iframe.title = "Spotify playlist";
+
+    $("spotifyPlayer").innerHTML = "";
+    $("spotifyPlayer").append(iframe);
 
   } catch {
-    alert("Link Spotify chưa hợp lệ. Hãy kiểm tra lại nhé!");
+    alert("Link Spotify không hợp lệ. Hãy kiểm tra lại.");
   }
 });
 
-// MUSIC BUTTON
-let musicOn = false;
+let musicVisible = false;
 
 $("musicToggle").addEventListener("click", () => {
-  musicOn = !musicOn;
-  $("musicToggle").textContent =
-    musicOn ? "♫ Nhạc: ON" : "♫ Nhạc: OFF";
+  musicVisible = !musicVisible;
+  $("musicToggle").textContent = musicVisible ? "ON" : "OFF";
 
-  $("spotifyPlayer").style.display = musicOn ? "block" : "none";
+  const player = $("spotifyPlayer");
+  player.style.display = musicVisible ? "block" : "none";
 
-  if (musicOn && !$("spotifyPlayer").children.length) {
-    alert("Hãy thêm link Spotify playlist để nghe nhạc nhé!");
+  if (musicVisible) {
+    openPage("music");
   }
 });
-
-// DAILY WORD
-const dailyWords = [
-  ["Resilient", "Có khả năng phục hồi, kiên cường."],
-  ["Curiosity", "Sự tò mò, ham học hỏi."],
-  ["Ambitious", "Có tham vọng, nhiều hoài bão."],
-  ["Gratitude", "Lòng biết ơn."],
-  ["Consistent", "Kiên định, nhất quán."],
-  ["Perspective", "Góc nhìn, quan điểm."]
-];
-
-const todayIndex = Math.floor(Date.now() / 86400000) % dailyWords.length;
-$("dailyWord").textContent = dailyWords[todayIndex][0];
-$("dailyMeaning").textContent = dailyWords[todayIndex][1];
-
-// INITIALIZE
-updateStats();
-renderWords();
-renderCard();
-startQuiz();
