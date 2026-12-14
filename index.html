@@ -3,180 +3,270 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LexiLearn — Vocabulary Studio</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LexiLearn — Học từ vựng</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#">Lexi<span>Learn.</span></a>
-    <nav>
-      <a href="#home">Trang chủ</a>
-      <a href="#notebook">Sổ từ vựng</a>
-      <a href="#flashcards">Flashcards</a>
-      <a href="#practice">Luyện tập</a>
-    </nav>
-    <button class="music-button" id="musicToggle">♫ Nhạc: OFF</button>
-  </header>
 
-  <main>
-    <section class="hero" id="home">
-      <div class="hero-text">
-        <span class="eyebrow">YOUR PERSONAL VOCABULARY SPACE</span>
-        <h1>Learn a word.<br><span>Open a world.</span></h1>
-        <p>Mỗi từ mới là một bước tiến nhỏ trên hành trình chinh phục tiếng Anh của bạn.</p>
-        <a class="primary-button" href="#notebook">Bắt đầu học →</a>
-      </div>
-      <div class="hero-card">
-        <div class="hero-card-top">WORD OF THE DAY</div>
-        <div class="daily-word" id="dailyWord">Resilient</div>
-        <p id="dailyMeaning">Có khả năng phục hồi, kiên cường.</p>
-        <span class="word-tag">VOCABULARY • EVERY DAY</span>
-      </div>
-    </section>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="logo">Lexi<span>Learn</span> ✿</div>
+      <div class="login-icon">📚</div>
+      <h1>Chào mừng bạn!</h1>
+      <p>Một không gian riêng để học, lưu trữ và ghi nhớ từ vựng tiếng Anh.</p>
+      <button id="googleLogin" class="google-button">
+        <span>G</span> Đăng nhập bằng Google
+      </button>
+      <p class="login-note">Mỗi tài khoản có một sổ từ vựng riêng trên thiết bị này.</p>
+      <p id="loginError" class="error-message"></p>
+    </div>
+  </div>
 
-    <section class="stats">
-      <div class="stat-card">
-        <span>Từ đã lưu</span>
-        <strong id="wordCount">0</strong>
-      </div>
-      <div class="stat-card">
-        <span>Đã luyện tập</span>
-        <strong id="practiceCount">0</strong>
-      </div>
-      <div class="stat-card">
-        <span>Độ chính xác</span>
-        <strong id="accuracy">0%</strong>
-      </div>
-    </section>
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="logo">Lexi<span>Learn</span> ✿</div>
 
-    <section class="section" id="notebook">
-      <div class="section-heading">
+      <div class="user-card">
+        <div class="avatar" id="userAvatar">L</div>
+        <div class="user-info">
+          <strong id="userName">Người học</strong>
+          <small id="userEmail"></small>
+        </div>
+      </div>
+
+      <p class="menu-label">KHÔNG GIAN HỌC TẬP</p>
+
+      <button class="nav-button active" data-page="home">
+        <span>⌂</span> Trang chủ
+      </button>
+      <button class="nav-button" data-page="notebook">
+        <span>▤</span> Sổ từ vựng
+      </button>
+      <button class="nav-button" data-page="dictionary">
+        <span>⌕</span> Tra từ điển
+      </button>
+      <button class="nav-button" data-page="flashcards">
+        <span>▣</span> Flashcards
+      </button>
+      <button class="nav-button" data-page="practice">
+        <span>✎</span> Luyện tập
+      </button>
+      <button class="nav-button" data-page="music">
+        <span>♫</span> Góc âm nhạc
+      </button>
+
+      <div class="sidebar-bottom">
+        <div class="music-mini">
+          <span>♫</span>
+          <div>
+            <strong>Study mood</strong>
+            <small>Nhạc khi học</small>
+          </div>
+          <button id="musicToggle">OFF</button>
+        </div>
+        <button id="logoutButton" class="logout-button">↪ Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
         <div>
-          <span class="eyebrow">BUILD YOUR VOCABULARY</span>
-          <h2>Sổ từ vựng</h2>
-          <p>Lưu lại những từ bạn muốn ghi nhớ.</p>
+          <p class="top-date" id="todayDate"></p>
+          <h2 id="pageTitle">Trang chủ</h2>
         </div>
-      </div>
-
-      <div class="panel">
-        <form id="wordForm" class="word-form">
-          <div class="field">
-            <label for="wordInput">Từ tiếng Anh</label>
-            <input id="wordInput" placeholder="Ví dụ: accomplish" required>
-          </div>
-          <div class="field">
-            <label for="meaningInput">Nghĩa tiếng Việt</label>
-            <input id="meaningInput" placeholder="Ví dụ: hoàn thành" required>
-          </div>
-          <div class="field">
-            <label for="exampleInput">Giải thích / ví dụ</label>
-            <input id="exampleInput" placeholder="I accomplished my goal.">
-          </div>
-          <div class="field">
-            <label for="levelInput">Mức độ</label>
-            <select id="levelInput">
-              <option value="easy">Dễ — B1 trở xuống</option>
-              <option value="hard">Khó — B1 trở lên</option>
-            </select>
-          </div>
-          <button class="primary-button" type="submit">+ Lưu từ</button>
-        </form>
-      </div>
-
-      <div class="dictionary panel">
-        <div>
-          <span class="eyebrow">DICTIONARY LOOKUP</span>
-          <h3>Tra cứu từ vựng</h3>
-          <p>Tra nghĩa, phiên âm và xem gợi ý từ liên quan.</p>
+        <div class="top-actions">
+          <button id="fontDecrease" class="font-button">A−</button>
+          <button id="fontIncrease" class="font-button">A+</button>
+          <div class="user-dot" id="topAvatar">L</div>
         </div>
-        <div class="search-row">
-          <input id="lookupInput" placeholder="Nhập từ tiếng Anh...">
-          <button class="primary-button" id="lookupButton">Tra từ</button>
-        </div>
-        <div id="dictionaryResult" class="dictionary-result">
-          Kết quả tra cứu sẽ xuất hiện tại đây.
-        </div>
-        <a id="cambridgeLink" class="text-link" href="https://dictionary.cambridge.org/" target="_blank" rel="noopener">Mở Cambridge Dictionary ↗</a>
-      </div>
+      </header>
 
-      <div class="list-heading">
-        <h3>Từ của bạn</h3>
-        <input id="filterInput" class="filter-input" placeholder="Tìm từ đã lưu...">
-      </div>
-      <div id="wordList" class="word-list"></div>
-    </section>
+      <div class="page-container">
 
-    <section class="section tinted" id="flashcards">
-      <span class="eyebrow">REMEMBER THROUGH REPETITION</span>
-      <h2>Flashcards</h2>
-      <p class="section-description">Lật thẻ để xem nghĩa và cách phát âm.</p>
-
-      <div class="flashcard-area">
-        <button class="round-button" id="prevCard" aria-label="Thẻ trước">←</button>
-        <div class="flashcard" id="flashcard">
-          <div class="card-inner" id="cardInner">
-            <div class="card-face card-front">
-              <span class="eyebrow">WORD</span>
-              <h3 id="cardWord">Add a word</h3>
-              <p>Nhấn vào thẻ để lật</p>
+        <section class="page active" id="page-home">
+          <div class="welcome-banner">
+            <div>
+              <span class="eyebrow">YOUR PERSONAL STUDY SPACE</span>
+              <h1>Học một chút,<br>tiến bộ mỗi ngày. 🌱</h1>
+              <p>Chào mừng bạn quay lại với hành trình học tiếng Anh!</p>
+              <button class="main-button" data-go="notebook">Mở sổ từ vựng →</button>
             </div>
-            <div class="card-face card-back">
-              <span class="eyebrow">MEANING</span>
-              <h3 id="cardMeaning">Nghĩa của từ</h3>
-              <p id="cardExample"></p>
-              <button id="speakCard" class="sound-button" type="button">🔊 Nghe phát âm</button>
+            <div class="welcome-illustration">📖</div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-icon">📚</span>
+              <p>Từ đã lưu</p>
+              <strong id="homeWordCount">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-icon">✏️</span>
+              <p>Lượt trả lời</p>
+              <strong id="homePracticeCount">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-icon">⭐</span>
+              <p>Độ chính xác</p>
+              <strong id="homeAccuracy">0%</strong>
             </div>
           </div>
-        </div>
-        <button class="round-button" id="nextCard" aria-label="Thẻ tiếp">→</button>
+
+          <div class="home-columns">
+            <div class="content-card">
+              <span class="eyebrow">WORD OF THE DAY</span>
+              <h2 id="dailyWord">Resilient</h2>
+              <p id="dailyMeaning">Kiên cường, có khả năng phục hồi.</p>
+              <p id="dailyExample" class="example-text"></p>
+              <button id="dailySpeak" class="soft-button">🔊 Nghe phát âm</button>
+            </div>
+
+            <div class="content-card">
+              <span class="eyebrow">QUICK ACCESS</span>
+              <h3>Hôm nay bạn muốn học gì?</h3>
+              <div class="quick-links">
+                <button data-go="dictionary">🔎 Tra một từ mới</button>
+                <button data-go="flashcards">🗂 Ôn flashcards</button>
+                <button data-go="practice">📝 Làm bài luyện tập</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-notebook">
+          <div class="page-intro">
+            <span class="eyebrow">MY VOCABULARY COLLECTION</span>
+            <h1>Sổ từ vựng 📚</h1>
+            <p>Mỗi từ bạn lưu lại là một viên gạch nhỏ xây nên vốn tiếng Anh.</p>
+          </div>
+
+          <div class="content-card">
+            <h3>Thêm từ mới</h3>
+            <form id="wordForm" class="form-grid">
+              <label>Từ tiếng Anh
+                <input id="wordInput" placeholder="Ví dụ: achieve" required>
+              </label>
+              <label>Nghĩa tiếng Việt
+                <input id="meaningInput" placeholder="Ví dụ: đạt được" required>
+              </label>
+              <label class="full-field">Giải thích hoặc ví dụ
+                <textarea id="exampleInput" placeholder="She achieved her goal. — Cô ấy đã đạt được mục tiêu."></textarea>
+              </label>
+              <label>Cấp độ
+                <select id="levelInput">
+                  <option value="easy">Dễ — B1 trở xuống</option>
+                  <option value="hard">Khó — B1 trở lên</option>
+                </select>
+              </label>
+              <button class="main-button" type="submit">＋ Lưu từ vựng</button>
+            </form>
+          </div>
+
+          <div class="list-toolbar">
+            <h3>Danh sách từ đã lưu</h3>
+            <input id="filterInput" placeholder="Tìm từ...">
+          </div>
+          <div id="wordList" class="word-grid"></div>
+        </section>
+
+        <section class="page" id="page-dictionary">
+          <div class="page-intro">
+            <span class="eyebrow">CAMBRIDGE & ENGLISH DICTIONARY</span>
+            <h1>Tra từ điển 🔎</h1>
+            <p>Tra nghĩa tiếng Anh, nghĩa tiếng Việt, phiên âm và ví dụ.</p>
+          </div>
+
+          <div class="content-card">
+            <div class="search-box">
+              <input id="lookupInput" placeholder="Nhập từ tiếng Anh, ví dụ: environment">
+              <button id="lookupButton" class="main-button">Tra từ</button>
+            </div>
+            <div id="dictionaryResult" class="dictionary-result">
+              <div class="empty-state">✨ Từ bạn tra cứu sẽ xuất hiện ở đây.</div>
+            </div>
+            <a id="cambridgeLink" class="external-link" href="https://dictionary.cambridge.org/" target="_blank" rel="noopener">Mở Cambridge Dictionary ↗</a>
+          </div>
+        </section>
+
+        <section class="page" id="page-flashcards">
+          <div class="page-intro">
+            <span class="eyebrow">REVIEW & REMEMBER</span>
+            <h1>Flashcards 🗂</h1>
+            <p>Nhìn từ, thử nhớ nghĩa, sau đó lật thẻ để kiểm tra.</p>
+          </div>
+
+          <div class="flashcard-layout">
+            <button id="prevCard" class="arrow-button">←</button>
+            <div id="flashcard" class="flashcard">
+              <div id="cardInner" class="card-inner">
+                <div class="card-face card-front">
+                  <span class="eyebrow">ENGLISH WORD</span>
+                  <h2 id="cardWord">Add a word</h2>
+                  <p>Chạm vào thẻ để xem nghĩa</p>
+                </div>
+                <div class="card-face card-back">
+                  <span class="eyebrow">VIETNAMESE MEANING</span>
+                  <h2 id="cardMeaning">Nghĩa tiếng Việt</h2>
+                  <p id="cardExample"></p>
+                  <button id="speakCard" class="soft-button">🔊 Nghe phát âm</button>
+                </div>
+              </div>
+            </div>
+            <button id="nextCard" class="arrow-button">→</button>
+          </div>
+          <p id="cardCounter" class="card-counter">0 / 0</p>
+          <p class="center-note">Bạn có thể dùng hai nút mũi tên để chuyển thẻ.</p>
+        </section>
+
+        <section class="page" id="page-practice">
+          <div class="page-intro">
+            <span class="eyebrow">PRACTICE MAKES PROGRESS</span>
+            <h1>Góc luyện tập ✏️</h1>
+            <p>Ôn tập từ đã lưu theo từng mức độ.</p>
+          </div>
+
+          <div class="level-tabs">
+            <button class="level-button active" data-level="easy">🌱 Dễ — B1−</button>
+            <button class="level-button" data-level="hard">🌿 Khó — B1+</button>
+          </div>
+
+          <div class="content-card quiz-card">
+            <div class="quiz-top">
+              <span id="quizLevel">EASY PRACTICE</span>
+              <span id="quizProgress">0 từ</span>
+            </div>
+            <h2 id="quizQuestion">Bạn đã sẵn sàng?</h2>
+            <div id="quizOptions" class="quiz-options"></div>
+            <p id="quizFeedback" class="quiz-feedback"></p>
+            <button id="nextQuestion" class="main-button" disabled>Câu tiếp theo →</button>
+          </div>
+        </section>
+
+        <section class="page" id="page-music">
+          <div class="page-intro">
+            <span class="eyebrow">A LITTLE MUSIC, A LITTLE FOCUS</span>
+            <h1>Góc âm nhạc 🎹</h1>
+            <p>Một chút piano nhẹ nhàng cho thời gian học tập.</p>
+          </div>
+          <div class="content-card">
+            <h3>Spotify playlist</h3>
+            <p>Dán link playlist piano hoặc nhạc không lời bạn yêu thích.</p>
+            <div class="search-box music-box">
+              <input id="spotifyInput" placeholder="https://open.spotify.com/playlist/...">
+              <button id="spotifyButton" class="main-button">Mở nhạc</button>
+            </div>
+            <div id="spotifyPlayer"></div>
+            <p class="helper-text">Bạn có thể bật hoặc tắt khu vực nhạc bằng nút OFF/ON ở thanh bên.</p>
+          </div>
+        </section>
+
       </div>
-      <p class="card-counter" id="cardCounter">0 / 0</p>
-    </section>
+    </main>
+  </div>
 
-    <section class="section" id="practice">
-      <span class="eyebrow">TEST YOUR KNOWLEDGE</span>
-      <h2>Góc luyện tập</h2>
-      <p class="section-description">Chọn cấp độ và kiểm tra khả năng ghi nhớ từ vựng.</p>
-
-      <div class="level-switch">
-        <button class="level-button active" data-level="easy">Dễ · B1−</button>
-        <button class="level-button" data-level="hard">Khó · B1+</button>
-      </div>
-
-      <div class="quiz panel">
-        <div class="quiz-top">
-          <span id="quizLevel">EASY PRACTICE</span>
-          <span id="quizProgress">0 câu</span>
-        </div>
-        <h3 id="quizQuestion">Bạn đã sẵn sàng chưa?</h3>
-        <div id="quizOptions" class="quiz-options"></div>
-        <p id="quizFeedback" class="quiz-feedback"></p>
-        <button class="primary-button" id="nextQuestion" disabled>Câu tiếp theo →</button>
-      </div>
-    </section>
-
-    <section class="section music-section">
-      <span class="eyebrow">A QUIET SPACE TO FOCUS</span>
-      <h2>Study with music</h2>
-      <p>Thêm đường dẫn Spotify playlist của bạn để nghe nhạc piano khi học.</p>
-      <div class="music-panel panel">
-        <input id="spotifyInput" placeholder="Dán link Spotify playlist tại đây">
-        <button class="primary-button" id="spotifyButton">Mở playlist</button>
-      </div>
-      <p class="small-note">Bạn cũng có thể bật/tắt nhạc bằng nút ở góc trên. Spotify có thể yêu cầu đăng nhập.</p>
-      <div id="spotifyPlayer"></div>
-    </section>
-  </main>
-
-  <footer>
-    <a class="brand" href="#">Lexi<span>Learn.</span></a>
-    <p>Small steps. Big progress.</p>
-    <p class="small-note">Your personal vocabulary learning space.</p>
-  </footer>
-
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
